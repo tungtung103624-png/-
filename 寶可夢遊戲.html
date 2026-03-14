@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>寶可夢 3D 卡牌對戰</title>
+    <style>
+        /* 全域變數與防呆機制 */
+        :root {
+            --primary: #ef5350;
+            --bg-color: #222;
+            --card-w: 220px;
+            --card-h: 320px;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-color);
+            color: #fff;
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            overflow-x: hidden;
+            /* 防呆機制：防止文字反白與干擾 3D 左右滑動 */
+            user-select: none;
+            touch-action: pan-y; 
+        }
+
+        /* 標題與控制器 */
+        #header {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            cursor: pointer;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            transition: 0.3s;
+            font-weight: bold;
+        }
+        
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        /* 3D 旋轉選卡畫面 */
+        #selection-screen {
+            width: 100%;
+            height: 500px;
+            perspective: 1200px; /* 3D 景深 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            margin-top: 20px;
+        }
+
+        #carousel {
+            width: var(--card-w);
+            height: var(--card-h);
+            position: absolute;
+            transform-style: preserve-3d; /* 保留子元素的 3D 空間 */
+            transition: transform 0.1s ease-out;
+        }
+
+        .card {
+            position: absolute;
+            width: var(--card-w);
+            height: var(--card-h);
+            background: #fff;
+            color: #333;
+            border-radius: 12px;
+            border: 5px solid #ffcb05;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            box-sizing: border-box;
+            backface-visibility: hidden;
+        }
+
+        .card img {
+            width: 130px;
+            height: 130px;
+            image-rendering: pixelated;
+        }
+
+        .card-title { font-size: 20px; font-weight: bold; margin: 5px 0 0 0; }
+        .card-subtitle { font-size: 12px; color: #666; margin-bottom: 10px; }
+        .card-types { font-size: 14px; background: #eee; padding: 4px 10px; border-radius: 15px; margin-bottom: auto;}
+        .card-stats { width: 100%; display: flex; justify-content: space-between; font-weight: bold; }
+        
+        .select-btn { width: 100%; margin-top: 15px; background: #2a75bb; padding: 8px; }
+
+        /* 戰鬥畫面 (Flexbox 佈局) */
+        #battle-screen {
+            display: none;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .battle-container {
+            display: flex;
+            flex-direction: row; /* 電腦版橫向排列 */
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .battle-slot {
+            display: flex;
+            justify-content: center;
+            flex: 1;
+        }
+        
+        /* 戰鬥文字紀錄區 */
+        #battle-log {
+            flex: 1.5;
+            height: 320px;
+            background: #000;
+            border: 3px solid #ffcb05;
+            border-radius: 8px;
+            padding: 15px;
+            overflow-y: auto;
+            color: #fff;
+            font-family: monospace;
+            font-size: 15px;
+            line-height: 1.8;
+            box-sizing: border-box;
+        }
+
+        .log-entry { border-bottom: 1px dashed #333; padding-bottom: 5px; margin-bottom: 5px; }
+        .dmg-text { color: #ff5252; font-weight: bold; }
+
+        /* RWD: 手機版垂直排列 */
+        @media (max-width: 768px) {
+            #selection-screen {
+                transform: scale(0.65); /* 縮小 3D 舞台防跑版 */
+                height: 380px;
+            }
+            .battle-container {
+                flex-direction: column; /* 改為垂直排列 */
+            }
+            #enemy-slot { order: 1; }
+            #battle-log { order: 2; width: 100%; height: 250px; }
+            #player-slot { order: 3; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="header">
+        <h1>寶可夢 3D 卡牌對戰</h1>
+        <p id="system-status" style="color: #ffcb05;">正在初始化系統...</p>
+        <button id="draw-btn" disabled>抽取 5 張卡牌</button>
+    </div>
+
+    <div id="selection-screen">
+        <div id="carousel"></div>
+    </div>
+
+    <div id="battle-screen">
+        <div style="text-align: center; margin-bottom: 20px;">
+            <button id="start-battle-btn">⚔️ 開始戰鬥</button>
+            <button id="reset-btn" style="display: none; background: #4caf50;">🔄 重新抽卡</button>
+        </div>
+        <div class="battle-container">
+            <div id="player-slot" class="battle-slot"></div>
+            <div id="battle-log">等待戰鬥開始...</div>
+            <div id="enemy-slot" class="battle-slot"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
